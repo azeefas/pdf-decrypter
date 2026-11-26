@@ -29,7 +29,6 @@ A web-based tool to remove passwords and encryption from PDF files — built wit
 PDF-decrypter/
 ├── app.py               # Flask backend — routes, job management, decryption
 ├── requirements.txt     # Python dependencies
-├── unlocker.py          # Original CLI script (legacy)
 ├── templates/
 │   └── index.html       # Full web UI (drag & drop, status, download)
 ├── static/              # Static assets (ready for future use)
@@ -126,4 +125,4 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 ## 👤 Author
 
-**vikflow**
+**azeefas**
