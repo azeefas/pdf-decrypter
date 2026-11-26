@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PDF Decrypter</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3250;
+      --accent: #6c63ff;
+      --accent-light: #8b85ff;
+      --accent-glow: rgba(108,99,255,0.3);
+      --success: #22c55e;
+      --error: #ef4444;
+      --warning: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --radius: 14px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 60px;
+    }
+
+    /* ---- Header ---- */
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    .logo {
+      font-size: 2.8rem;
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff 30%, var(--accent-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    header p {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+
+    /* ---- Card ---- */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      width: 100%;
+      max-width: 600px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+    }
+
+    /* ---- Drop Zone ---- */
+    #drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 50px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      background: var(--surface2);
+    }
+    #drop-zone:hover, #drop-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(108,99,255,0.07);
+    }
+    #drop-zone .icon { font-size: 2.5rem; margin-bottom: 12px; }
+    #drop-zone p { color: var(--muted); font-size: 0.95rem; }
+    #drop-zone strong { color: var(--accent-light); }
+    #file-input { display: none; }
+
+    /* File list */
+    #file-list { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+
+    .file-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: slideIn 0.2s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .file-icon { font-size: 1.5rem; flex-shrink: 0; }
+    .file-info { flex: 1; min-width: 0; }
+    .file-name {
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 0.9rem;
+    }
+    .file-size { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+
+    .file-status {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      flex-shrink: 0;
+    }
+    .file-status.pending  { background: rgba(148,163,184,0.15); color: var(--muted); }
+    .file-status.processing { background: rgba(108,99,255,0.15); color: var(--accent-light); }
+    .file-status.done     { background: rgba(34,197,94,0.15);  color: var(--success); }
+    .file-status.error    { background: rgba(239,68,68,0.15);  color: var(--error); }
+
+    .btn-remove {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 1rem; padding: 4px;
+      border-radius: 6px; transition: color 0.2s, background 0.2s;
+      flex-shrink: 0;
+    }
+    .btn-remove:hover { color: var(--error); background: rgba(239,68,68,0.1); }
+
+    .btn-download {
+      background: none; border: 1px solid var(--success);
+      color: var(--success); cursor: pointer; font-size: 0.8rem;
+      padding: 4px 10px; border-radius: 6px; white-space: nowrap;
+      transition: background 0.2s;
+      flex-shrink: 0;
+      text-decoration: none;
+    }
+    .btn-download:hover { background: rgba(34,197,94,0.1); }
+
+    .error-msg {
+      color: var(--error); font-size: 0.75rem;
+      margin-top: 4px; word-break: break-word;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      height: 3px; background: var(--border);
+      border-radius: 3px; margin-top: 6px; overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-light));
+      border-radius: 3px;
+      animation: indeterminate 1.4s infinite;
+      width: 40%;
+    }
+    @keyframes indeterminate {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(350%); }
+    }
+
+    /* ---- Password field ---- */
+    .field-wrap { margin-top: 20px; }
+    .field-wrap label {
+      display: block; font-size: 0.85rem;
+      color: var(--muted); margin-bottom: 6px;
+    }
+    .field-wrap label span { color: var(--accent-light); font-weight: 600; }
+    .field-wrap input {
+      width: 100%; padding: 10px 14px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text); font-size: 0.9rem;
+      outline: none; transition: border-color 0.2s;
+    }
+    .field-wrap input:focus { border-color: var(--accent); }
+    .field-wrap input::placeholder { color: var(--muted); }
+
+    /* ---- Decrypt button ---- */
+    #btn-decrypt {
+      margin-top: 24px; width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, var(--accent), #9b6bff);
+      border: none; border-radius: 10px;
+      color: #fff; font-size: 1rem; font-weight: 600;
+      cursor: pointer; transition: opacity 0.2s, transform 0.1s;
+      box-shadow: 0 4px 20px var(--accent-glow);
+    }
+    #btn-decrypt:hover:not(:disabled) { opacity: 0.9; }
+    #btn-decrypt:active:not(:disabled) { transform: scale(0.98); }
+    #btn-decrypt:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ---- Footer ---- */
+    footer {
+      margin-top: 36px;
+      color: var(--muted); font-size: 0.8rem; text-align: center;
+    }
+    footer a { color: var(--accent-light); text-decoration: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🔓</div>
+  <h1>PDF Decrypter</h1>
+  <p>Remove passwords &amp; encryption from PDF files instantly</p>
+</header>
+
+<div class="card">
+  <!-- Drop Zone -->
+  <div id="drop-zone" role="button" tabindex="0" aria-label="Upload PDF files">
+    <div class="icon">📄</div>
+    <p><strong>Drag &amp; drop</strong> PDF files here</p>
+    <p style="margin-top:6px">or <strong>click to browse</strong></p>
+    <p style="margin-top:10px; font-size:0.78rem;">Up to 100 MB per file &nbsp;·&nbsp; Multiple files supported</p>
+  </div>
+  <input type="file" id="file-input" accept=".pdf" multiple />
+
+  <!-- File list -->
+  <div id="file-list"></div>
+
+  <!-- Optional password -->
+  <div class="field-wrap">
+    <label for="pdf-password">Password <span>(optional)</span> — only needed if PDF is locked</label>
+    <input type="password" id="pdf-password" placeholder="Enter PDF password if required…" autocomplete="current-password" />
+  </div>
+
+  <button id="btn-decrypt" disabled>🔓 Decrypt PDFs</button>
+</div>
+
+<footer>
+  Powered by <a href="https://pikepdf.readthedocs.io/" target="_blank">pikepdf</a> &amp; Flask &nbsp;·&nbsp; Files auto-deleted after 5 minutes
+</footer>
+
+<script>
+  const dropZone   = document.getElementById('drop-zone');
+  const fileInput  = document.getElementById('file-input');
+  const fileList   = document.getElementById('file-list');
+  const btnDecrypt = document.getElementById('btn-decrypt');
+  const passwordEl = document.getElementById('pdf-password');
+
+  // key: file object reference → { el, jobId }
+  const fileMap = new Map();
+
+  /* ---- Drag & drop ---- */
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    addFiles([...e.dataTransfer.files]);
+  });
+
+  fileInput.addEventListener('change', () => {
+    addFiles([...fileInput.files]);
+    fileInput.value = '';
+  });
+
+  /* ---- File management ---- */
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1048576).toFixed(1) + ' MB';
+  }
+
+  function addFiles(files) {
+    files.filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))
+         .forEach(addFileItem);
+    updateDecryptBtn();
+  }
+
+  function addFileItem(file) {
+    if ([...fileMap.keys()].some(f => f.name === file.name && f.size === file.size)) return;
+
+    const item = document.createElement('div');
+    item.className = 'file-item';
+    item.innerHTML = `
+      <span class="file-icon">📄</span>
+      <div class="file-info">
+        <div class="file-name" title="${escHtml(file.name)}">${escHtml(file.name)}</div>
+        <div class="file-size">${formatBytes(file.size)}</div>
+      </div>
+      <span class="file-status pending">Pending</span>
+      <button class="btn-remove" title="Remove">✕</button>
+    `;
+
+    item.querySelector('.btn-remove').addEventListener('click', () => {
+      fileMap.delete(file);
+      item.remove();
+      updateDecryptBtn();
+    });
+
+    fileList.appendChild(item);
+    fileMap.set(file, { el: item, jobId: null });
+  }
+
+  function updateDecryptBtn() {
+    const hasPending = [...fileMap.values()].some(v => !v.jobId);
+    btnDecrypt.disabled = fileMap.size === 0 || !hasPending;
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* ---- Decrypt ---- */
+  btnDecrypt.addEventListener('click', async () => {
+    btnDecrypt.disabled = true;
+    const password = passwordEl.value.trim();
+
+    const pending = [...fileMap.entries()].filter(([, v]) => !v.jobId);
+    await Promise.all(pending.map(([file, meta]) => uploadFile(file, meta, password)));
+  });
+
+  async function uploadFile(file, meta, password) {
+    const { el } = meta;
+    setStatus(el, 'processing', 'Processing…');
+
+    const form = new FormData();
+    form.append('file', file);
+    if (password) form.append('password', password);
+
+    let jobId;
+    try {
+      const res = await fetch('/upload', { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      jobId = data.job_id;
+      meta.jobId = jobId;
+    } catch (err) {
+      setStatus(el, 'error', 'Error');
+      showError(el, err.message);
+      updateDecryptBtn();
+      return;
+    }
+
+    pollStatus(jobId, el, file.name);
+  }
+
+  async function pollStatus(jobId, el, filename) {
+    while (true) {
+      await sleep(1000);
+      try {
+        const res = await fetch(`/status/${jobId}`);
+        const data = await res.json();
+
+        if (data.status === 'done') {
+          setStatus(el, 'done', 'Done ✓');
+          removeProgress(el);
+          addDownloadBtn(el, jobId, data.output_filename || `unlocked_${filename}`);
+          updateDecryptBtn();
+          return;
+        }
+
+        if (data.status === 'error') {
+          setStatus(el, 'error', 'Error');
+          removeProgress(el);
+          showError(el, data.error || 'An unknown error occurred.');
+          updateDecryptBtn();
+          return;
+        }
+      } catch (_) { /* network hiccup, retry */ }
+    }
+  }
+
+  function setStatus(el, cls, label) {
+    const badge = el.querySelector('.file-status');
+    badge.className = `file-status ${cls}`;
+    badge.textContent = label;
+
+    // Add progress bar when processing
+    if (cls === 'processing' && !el.querySelector('.progress-wrap')) {
+      const info = el.querySelector('.file-info');
+      const pw = document.createElement('div');
+      pw.className = 'progress-wrap';
+      pw.innerHTML = '<div class="progress-bar"></div>';
+      info.appendChild(pw);
+    }
+  }
+
+  function removeProgress(el) {
+    el.querySelector('.progress-wrap')?.remove();
+  }
+
+  function showError(el, msg) {
+    const info = el.querySelector('.file-info');
+    const existing = info.querySelector('.error-msg');
+    if (existing) existing.remove();
+    const d = document.createElement('div');
+    d.className = 'error-msg';
+    d.textContent = msg;
+    info.appendChild(d);
+  }
+
+  function addDownloadBtn(el, jobId, filename) {
+    const removeBtn = el.querySelector('.btn-remove');
+    if (el.querySelector('.btn-download')) return;
+    const a = document.createElement('a');
+    a.className = 'btn-download';
+    a.href = `/download/${jobId}`;
+    a.download = filename;
+    a.textContent = '⬇ Download';
+    el.insertBefore(a, removeBtn);
+  }
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+</script>
+</body>
+</html>

@@ -1,64 +1,129 @@
-# PDF Password Remover and Decrypter
+# 🔓 PDF Decrypter
 
-A powerful Python tool to remove password protection, unlock, and decrypt PDF files using `pikepdf`. This tool helps you remove passwords from protected PDF documents, unlock secured PDFs, and decrypt encrypted PDF files easily.
+A web-based tool to remove passwords and encryption from PDF files — built with **Python**, **Flask**, and **pikepdf**. Features a clean drag-and-drop interface with multi-file support, live processing status, and instant download links.
 
-## Features
+---
 
-- Remove PDF passwords and security restrictions
-- Unlock password-protected PDF files
-- Decrypt secured PDF documents
-- Simple and easy-to-use command-line interface
-- Works with most PDF security methods
-- Fast and efficient processing
+## ✨ Features
 
-## Prerequisites
+- 🖱️ **Drag & drop** or browse to upload PDF files
+- 📂 **Multi-file support** — decrypt several PDFs at once
+- 🔑 **Optional password field** — for PDFs that require a password to open
+- ⚡ **Live status** — per-file progress from Pending → Processing → Done
+- ⬇️ **Instant download** — a download button appears as soon as each file is ready
+- 🗑️ **Auto-cleanup** — uploaded and output files are deleted automatically after 5 minutes
+- 📦 **100 MB per-file limit**
+- 🌙 **Modern dark UI** — clean, responsive design
 
-- Python 3.x
-- pikepdf library
+---
 
-## Installation
+## 🖼️ Interface Preview
 
-1. Create a virtual environment (recommended):
+> Upload your PDFs via the web interface at `http://127.0.0.1:5000`, then download the unlocked versions instantly.
+
+---
+
+## 📁 Project Structure
+
+```
+PDF-decrypter/
+├── app.py               # Flask backend — routes, job management, decryption
+├── requirements.txt     # Python dependencies
+├── unlocker.py          # Original CLI script (legacy)
+├── templates/
+│   └── index.html       # Full web UI (drag & drop, status, download)
+├── static/              # Static assets (ready for future use)
+├── uploads/             # Temporary upload storage (auto-created)
+└── temp/                # Decrypted PDF output (auto-created)
+```
+
+---
+
+## ⚙️ Prerequisites
+
+- Python 3.8+
+- pip
+
+---
+
+## 🚀 Installation & Usage
+
+### 1. Clone the repository
+
 ```bash
+git clone https://github.com/YOUR_USERNAME/PDF-decrypter.git
+cd PDF-decrypter
+```
+
+### 2. Create and activate a virtual environment (recommended)
+
+```bash
+# Create
 python -m venv venv
-```
 
-2. Activate the virtual environment:
-- On Windows:
-```bash
+# Activate — Windows
 venv\Scripts\activate
-```
-- On Unix or MacOS:
-```bash
+
+# Activate — macOS / Linux
 source venv/bin/activate
 ```
 
-3. Install the required packages:
+### 3. Install dependencies
+
 ```bash
-pip install pikepdf
+pip install -r requirements.txt
 ```
 
-## Usage
+### 4. Run the app
 
-1. Place your password-protected PDF file in the same directory as `unlocker.py`
-
-2. Run the script:
 ```bash
-python unlocker.py
+python app.py
 ```
 
-3. The unlocked PDF will be saved in the `temp` folder as `unlocked.pdf`
+### 5. Open in your browser
 
-## Notes
+```
+http://127.0.0.1:5000
+```
 
-- Make sure your PDF file is named correctly as referenced in the script
-- The script will create a `temp` directory if it doesn't exist
-- The unlocked PDF will be saved as `unlocked.pdf` in the `temp` directory
+---
 
-## License
+## 🔄 How It Works
 
-MIT License
+1. **Upload** — Select or drag one or more PDF files into the browser UI
+2. **Password** *(optional)* — Enter the PDF password if the file requires one to open
+3. **Decrypt** — Click the **Decrypt PDFs** button; each file is processed in a background thread
+4. **Download** — A ⬇ Download button appears per file once processing is complete
+5. **Cleanup** — All files (uploaded + decrypted) are automatically removed after 5 minutes
 
-## Author
+---
 
-vikflow
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Python 3, Flask |
+| PDF Engine | pikepdf (QPDF wrapper) |
+| Frontend | HTML5, CSS3, Vanilla JS |
+| Concurrency | Python `threading` |
+
+---
+
+## 📌 Notes
+
+- This tool works by re-saving PDFs without encryption metadata using `pikepdf`. It does **not** brute-force passwords.
+- If a PDF has a **user password** (required to open), you must provide it in the password field.
+- If a PDF has only an **owner password** (restricts printing/editing), `pikepdf` can unlock it without a password.
+- Files are stored temporarily in `uploads/` and `temp/` directories and auto-deleted after 5 minutes.
+
+---
+
+## 📄 License
+
+MIT License — see [LICENSE](LICENSE) for details.
+
+---
+
+## 👤 Author
+
+**vikflow**
